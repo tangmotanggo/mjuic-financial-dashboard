@@ -346,7 +346,6 @@
                                 <th class="py-3.5 px-4 font-semibold text-right">งบประมาณ (บาท)</th>
                                 <th class="py-3.5 px-4 font-semibold text-right">รายรับจริง (บาท)</th>
                                 <th class="py-3.5 px-4 font-semibold w-48">ความคืบหน้า (% รับจริง)</th>
-                                <th class="py-3.5 px-4 font-semibold text-center w-28">สถานะ</th>
                             </tr>
                         </thead>
                         <tbody id="income-table-body" class="divide-y divide-slate-100 text-sm">
@@ -384,7 +383,6 @@
                                 <th class="py-3.5 px-4 font-semibold text-right">งบประมาณ (บาท)</th>
                                 <th class="py-3.5 px-4 font-semibold text-right">รายจ่ายจริง (บาท)</th>
                                 <th class="py-3.5 px-4 font-semibold w-48">ความคืบหน้า (% เบิกจ่าย)</th>
-                                <th class="py-3.5 px-4 font-semibold text-center w-28">สถานะ</th>
                             </tr>
                         </thead>
                         <tbody id="expense-table-body" class="divide-y divide-slate-100 text-sm">
@@ -838,7 +836,7 @@
             document.getElementById('income-table-count').textContent = `แสดง ${fIncome.length} รายการ`;
 
             if (!fIncome.length) {
-                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">ไม่พบรายการรับตามเงื่อนไขที่กรอง</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">ไม่พบรายการรับตามเงื่อนไขที่กรอง</td></tr>';
                 tfoot.innerHTML = '';
                 return;
             }
@@ -848,9 +846,6 @@
                 totalBudget += item.budget;
                 totalActual += item.actual;
                 const pct = item.budget > 0 ? (item.actual / item.budget) * 100 : (item.actual > 0 ? 100 : 0);
-                const statusBadge = item.actual > 0
-                    ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">รับเงินแล้ว</span>'
-                    : '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">ยังไม่มียอด</span>';
 
                 return `
                     <tr class="hover:bg-emerald-50/30 transition">
@@ -866,7 +861,6 @@
                                 <span class="text-xs font-medium text-slate-600 w-11 text-right">${pct.toFixed(1)}%</span>
                             </div>
                         </td>
-                        <td class="py-3 px-4 text-center">${statusBadge}</td>
                     </tr>
                 `;
             }).join('');
@@ -878,7 +872,62 @@
                     <td class="py-3.5 px-4 text-right">${formatCurrency(totalBudget)}</td>
                     <td class="py-3.5 px-4 text-right text-emerald-700">${formatCurrency(totalActual)}</td>
                     <td class="py-3.5 px-4 text-xs text-slate-600 text-right">${totalPct.toFixed(2)}% ของงบ</td>
-                    <td></td>
+                </tr>
+            `;
+        }
+
+        function renderExpenseTable(fExpense) {
+            const tbody = document.getElementById('expense-table-body');
+            const tfoot = document.getElementById('expense-table-foot');
+            document.getElementById('expense-table-count').textContent = `แสดง ${fExpense.length} รายการ`;
+
+            if (!fExpense.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">ไม่พบรายการจ่ายตามเงื่อนไขที่กรอง</td></tr>';
+                tfoot.innerHTML = '';
+                return;
+            }
+
+            let totalBudget = 0, totalActual = 0;
+            tbody.innerHTML = fExpense.map((item, idx) => {
+                totalBudget += item.budget;
+                totalActual += item.actual;
+                const pct = item.budget > 0 ? (item.actual / item.budget) * 100 : (item.actual > 0 ? 100 : 0);
+                
+                let barColor = 'bg-amber-500';
+                if (item.actual > 0) {
+                    if (pct >= 50) {
+                        barColor = 'bg-rose-500';
+                    } else {
+                        barColor = 'bg-indigo-500';
+                    }
+                }
+
+                return `
+                    <tr class="hover:bg-amber-50/30 transition">
+                        <td class="py-3 px-4 text-center text-slate-400 text-xs">${idx + 1}</td>
+                        <td class="py-3 px-4 font-medium text-slate-700">${item.name}</td>
+                        <td class="py-3 px-4"><span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg whitespace-nowrap">${item.category}</span></td>
+                        <td class="py-3 px-4 text-right text-slate-600">${formatCurrency(item.budget)}</td>
+                        <td class="py-3 px-4 text-right font-semibold ${item.actual > 0 ? 'text-amber-600' : 'text-slate-400'}">${formatCurrency(item.actual)}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-grow bg-slate-100 rounded-full h-2 overflow-hidden">
+                                    <div class="${barColor} h-2 rounded-full" style="width: ${Math.min(pct, 100)}%"></div>
+                                </div>
+                                <span class="text-xs font-medium text-slate-600 w-11 text-right">${pct.toFixed(1)}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const totalPct = totalBudget > 0 ? (totalActual / totalBudget) * 100 : 0;
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="3" class="py-3.5 px-4 text-right">รวมรายจ่ายทั้งหมด</td>
+                    <td class="py-3.5 px-4 text-right">${formatCurrency(totalBudget)}</td>
+                    <td class="py-3.5 px-4 text-right text-amber-700">${formatCurrency(totalActual)}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-600 text-right">${totalPct.toFixed(2)}% ของงบ</td>
                 </tr>
             `;
         }
