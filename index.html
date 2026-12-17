@@ -1,1097 +1,862 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard รายรับ-รายจ่าย วิทยาลัยนานาชาติ (ปีงบประมาณ 2570)</title>
-    
-    <!-- Google Fonts: Prompt -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Prompt', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            navy: '#1e3a8a',
-                            indigo: '#4f46e5',
-                            emerald: '#10b981',
-                            amber: '#f59e0b',
-                            rose: '#f43f5e',
-                            purple: '#8b5cf6'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- FontAwesome CDN -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
-    <!-- SheetJS (xlsx) CDN for Dynamic Excel Parsing -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-    <style>
-        body {
-            font-family: 'Prompt', sans-serif;
-            background-color: #f4f7fb;
-            color: #1e293b;
-        }
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-        .glass-card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(226, 232, 240, 0.8);
-            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .glass-card:hover {
-            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
-        }
-        .kpi-card:hover {
-            transform: translateY(-2px);
-        }
-        /* Custom Toggle Switch */
-        .toggle-checkbox:checked {
-            right: 0;
-            border-color: #10b981;
-        }
-        .toggle-checkbox:checked + .toggle-label {
-            background-color: #10b981;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Financial Dashboard - วิทยาลัยนานาชาติ</title>
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS (xlsx) สำหรับอ่านไฟล์ Excel ใหม่แบบ Dynamic -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: #f8fafc;
+    }
+    .card-shadow {
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
 </head>
-<body class="antialiased min-h-screen flex flex-col">
+<body class="text-slate-800 antialiased">
 
-    <!-- Toast Notification Container (No alert() used) -->
-    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- Header Section -->
-    <header class="bg-gradient-to-r from-indigo-900 via-blue-800 to-indigo-700 text-white shadow-lg sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div class="flex items-center space-x-3">
-                    <div class="bg-white/15 p-3 rounded-xl backdrop-blur-sm border border-white/20">
-                        <i class="fa-solid fa-chart-pie text-2xl text-emerald-300"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">
-                            Dashboard รายรับ-รายจ่าย วิทยาลัยนานาชาติ
-                        </h1>
-                        <p class="text-xs sm:text-sm text-indigo-100 flex items-center gap-2 mt-0.5">
-                            <i class="fa-regular fa-calendar-check"></i>
-                            <span id="data-period-label">ปีงบประมาณ 2570 | ช่วง 1 ตุลาคม 2569 - 30 พฤศจิกายน 2569 (2 เดือน)</span>
-                        </p>
-                    </div>
-                </div>
-                
-                <!-- Action Buttons: Excel Upload & Reset -->
-                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <label for="excel-upload" class="cursor-pointer bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-2">
-                        <i class="fa-solid fa-file-excel"></i>
-                        <span>อัปโหลดไฟล์ Excel (.xlsx)</span>
-                        <input id="excel-upload" type="file" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)">
-                    </label>
-                    <button onclick="resetToDefaultData()" class="bg-white/15 hover:bg-white/25 text-white border border-white/30 text-sm font-medium px-4 py-2.5 rounded-xl transition flex items-center gap-2">
-                        <i class="fa-solid fa-rotate-left"></i>
-                        <span>รีเซ็ตข้อมูลเริ่มต้น</span>
-                    </button>
-                </div>
-            </div>
+  <!-- Top Navigation / Header -->
+  <header class="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium mb-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+            <span id="reportPeriodBadge">ข้อมูล ณ วันที่ 31 ตุลาคม 2569 (1 เดือน)</span>
+          </div>
+          <h1 id="reportTitle" class="text-2xl sm:text-3xl font-bold tracking-tight">
+            Dashboard รายรับ-รายจ่าย งบประมาณเงินรายได้
+          </h1>
+          <p id="reportSubtitle" class="text-blue-100 text-sm mt-1">
+            วิทยาลัยนานาชาติ • ปีงบประมาณ 2570
+          </p>
         </div>
-    </header>
 
-    <!-- Main Content -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        <!-- KPI Cards Section -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            <!-- KPI 1: รายรับจริง -->
-            <div class="glass-card kpi-card rounded-2xl p-5 border-l-4 border-l-emerald-500">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-xs sm:text-sm font-medium text-slate-500">รายรับจริง (สะสม)</p>
-                        <h2 id="kpi-income-actual" class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">฿0.00</h2>
-                    </div>
-                    <div class="bg-emerald-100 text-emerald-600 p-3 rounded-xl">
-                        <i class="fa-solid fa-arrow-trend-up text-xl"></i>
-                    </div>
-                </div>
-                <div class="mt-4 flex items-center justify-between text-xs">
-                    <span id="kpi-income-pct" class="font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">0.0% ของงบประมาณ</span>
-                    <span id="kpi-income-budget" class="text-slate-400">งบ: ฿0</span>
-                </div>
-                <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
-                    <div id="kpi-income-bar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-            </div>
-
-            <!-- KPI 2: รายจ่ายจริง -->
-            <div class="glass-card kpi-card rounded-2xl p-5 border-l-4 border-l-amber-500">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-xs sm:text-sm font-medium text-slate-500">รายจ่ายจริง (เบิกจ่ายแล้ว)</p>
-                        <h2 id="kpi-expense-actual" class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">฿0.00</h2>
-                    </div>
-                    <div class="bg-amber-100 text-amber-600 p-3 rounded-xl">
-                        <i class="fa-solid fa-wallet text-xl"></i>
-                    </div>
-                </div>
-                <div class="mt-4 flex items-center justify-between text-xs">
-                    <span id="kpi-expense-pct" class="font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">0.0% ของงบประมาณ</span>
-                    <span id="kpi-expense-budget" class="text-slate-400">งบ: ฿0</span>
-                </div>
-                <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
-                    <div id="kpi-expense-bar" class="bg-amber-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-            </div>
-
-            <!-- KPI 3: คงเหลือสุทธิ -->
-            <div class="glass-card kpi-card rounded-2xl p-5 border-l-4 border-l-indigo-500">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-xs sm:text-sm font-medium text-slate-500">คงเหลือสุทธิ (รายรับ - รายจ่าย)</p>
-                        <h2 id="kpi-net-balance" class="text-2xl sm:text-3xl font-bold text-indigo-700 mt-1">฿0.00</h2>
-                    </div>
-                    <div class="bg-indigo-100 text-indigo-600 p-3 rounded-xl">
-                        <i class="fa-solid fa-scale-balanced text-xl"></i>
-                    </div>
-                </div>
-                <div class="mt-4 flex items-center justify-between text-xs">
-                    <span id="kpi-net-status" class="font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">สถานะ: ปกติ</span>
-                    <span id="kpi-net-ratio" class="text-slate-400">สัดส่วนจ่าย/รับ: 0%</span>
-                </div>
-                <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
-                    <div id="kpi-net-bar" class="bg-indigo-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-            </div>
-
-            <!-- KPI 4: งบประมาณรวม (ที่ตั้งไว้) -->
-            <div class="glass-card kpi-card rounded-2xl p-5 border-l-4 border-l-purple-500">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-xs sm:text-sm font-medium text-slate-500">งบประมาณรวม (ตามตัวกรอง)</p>
-                        <h2 id="kpi-total-budget" class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">฿0.00</h2>
-                    </div>
-                    <div class="bg-purple-100 text-purple-600 p-3 rounded-xl">
-                        <i class="fa-solid fa-sack-dollar text-xl"></i>
-                    </div>
-                </div>
-                <div class="mt-4 flex items-center justify-between text-xs">
-                    <span id="kpi-budget-items" class="font-semibold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full">รวม 0 รายการ</span>
-                    <span class="text-slate-400">ปีงบประมาณ 2570</span>
-                </div>
-                <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
-                    <div class="bg-purple-500 h-1.5 rounded-full" style="width: 100%"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Interactive Filter Bar -->
-        <section class="glass-card rounded-2xl p-4 sm:p-5">
-            <div class="flex items-center gap-2 text-sm font-semibold text-slate-700 mb-3">
-                <i class="fa-solid fa-filter text-indigo-600"></i>
-                <span>ตัวกรองข้อมูล (Interactive Filter)</span>
-                <span class="text-xs font-normal text-slate-400 ml-1">— ปรับเปลี่ยนแล้วตัวเลข กราฟ และตารางจะอัปเดตทันที</span>
-            </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                <!-- Filter 1: Income Type -->
-                <div>
-                    <label for="filter-income-type" class="block text-xs font-medium text-slate-600 mb-1.5">ประเภทรายการรับ</label>
-                    <select id="filter-income-type" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
-                        <option value="ALL">ทั้งหมด (ทุกรายการรับ)</option>
-                    </select>
-                </div>
-
-                <!-- Filter 2: Expense Category -->
-                <div>
-                    <label for="filter-expense-cat" class="block text-xs font-medium text-slate-600 mb-1.5">หมวดหมู่รายจ่าย</label>
-                    <select id="filter-expense-cat" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
-                        <option value="ALL">ทั้งหมด (ทุกหมวดหมู่รายจ่าย)</option>
-                    </select>
-                </div>
-
-                <!-- Filter 3: Search Input -->
-                <div>
-                    <label for="filter-search" class="block text-xs font-medium text-slate-600 mb-1.5">ค้นหาชื่อรายการ</label>
-                    <div class="relative">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
-                        <input id="filter-search" type="text" oninput="applyFilters()" placeholder="พิมพ์คำค้นหา เช่น อาจารย์, โครงการ..." class="w-full bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
-                    </div>
-                </div>
-
-                <!-- Filter 4: Toggle Only Active (> 0) -->
-                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 h-[42px]">
-                    <label for="filter-nonzero" class="text-xs font-medium text-slate-700 cursor-pointer select-none">
-                        เฉพาะรายการที่มียอดจริง (&gt; 0)
-                    </label>
-                    <div class="relative inline-block w-10 align-middle select-none transition duration-200 ease-in">
-                        <input type="checkbox" id="filter-nonzero" onchange="applyFilters()" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 border-slate-300 appearance-none cursor-pointer transition-all duration-200"/>
-                        <label for="filter-nonzero" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-300 cursor-pointer transition-colors duration-200"></label>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Charts Grid (2x2) -->
-        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- Chart 1: Bar Chart Budget vs Actual -->
-            <div class="glass-card rounded-2xl p-5 flex flex-col">
-                <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-800">เปรียบเทียบงบประมาณ vs รายรับ-รายจ่ายจริง</h3>
-                        <p class="text-xs text-slate-500">แสดงยอดรวมเป็นหน่วยบาท (฿)</p>
-                    </div>
-                    <span class="bg-blue-50 text-blue-600 p-2 rounded-lg text-xs"><i class="fa-solid fa-chart-column"></i></span>
-                </div>
-                <div class="relative flex-grow min-h-[260px] w-full">
-                    <canvas id="chart-budget-vs-actual"></canvas>
-                </div>
-            </div>
-
-            <!-- Chart 2: Horizontal Bar Chart Top 10 Expenses -->
-            <div class="glass-card rounded-2xl p-5 flex flex-col">
-                <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-800">10 อันดับรายการรายจ่ายจริงสูงสุด</h3>
-                        <p class="text-xs text-slate-500">เรียงลำดับจากยอดเบิกจ่ายจริงมากไปน้อย</p>
-                    </div>
-                    <span class="bg-amber-50 text-amber-600 p-2 rounded-lg text-xs"><i class="fa-solid fa-ranking-star"></i></span>
-                </div>
-                <div class="relative flex-grow min-h-[260px] w-full">
-                    <canvas id="chart-top-expenses"></canvas>
-                </div>
-            </div>
-
-            <!-- Chart 3: Donut Chart Income Breakdown -->
-            <div class="glass-card rounded-2xl p-5 flex flex-col">
-                <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-800">สัดส่วนรายรับจริงตามประเภท</h3>
-                        <p class="text-xs text-slate-500">เฉพาะรายการที่มีรายรับจริง (&gt; 0)</p>
-                    </div>
-                    <span class="bg-emerald-50 text-emerald-600 p-2 rounded-lg text-xs"><i class="fa-solid fa-chart-pie"></i></span>
-                </div>
-                <div class="relative flex-grow min-h-[260px] w-full flex items-center justify-center">
-                    <canvas id="chart-income-donut"></canvas>
-                </div>
-            </div>
-
-            <!-- Chart 4: Donut Chart Expense Category Breakdown -->
-            <div class="glass-card rounded-2xl p-5 flex flex-col">
-                <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-800">สัดส่วนรายจ่ายจริงตามหมวดหมู่</h3>
-                        <p class="text-xs text-slate-500">จัดกลุ่มตามหมวดหมู่ค่าใช้จ่ายหลัก</p>
-                    </div>
-                    <span class="bg-purple-50 text-purple-600 p-2 rounded-lg text-xs"><i class="fa-solid fa-layer-group"></i></span>
-                </div>
-                <div class="relative flex-grow min-h-[260px] w-full flex items-center justify-center">
-                    <canvas id="chart-expense-donut"></canvas>
-                </div>
-            </div>
-        </section>
-
-        <!-- Data Tables Section -->
-        <section class="space-y-6">
-            <!-- Table 1: Income Details -->
-            <div class="glass-card rounded-2xl overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-emerald-50/50">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center shadow-sm">
-                            <i class="fa-solid fa-circle-arrow-down text-sm"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-base font-bold text-slate-800">ตารางรายละเอียดรายรับ</h3>
-                            <p class="text-xs text-slate-500">เรียงลำดับจากจำนวนเงินรายรับจริงมากไปน้อยโดยอัตโนมัติ</p>
-                        </div>
-                    </div>
-                    <span id="income-table-count" class="text-xs font-semibold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full self-start sm:self-auto">
-                        แสดง 0 รายการ
-                    </span>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
-                                <th class="py-3.5 px-4 font-semibold w-12 text-center">#</th>
-                                <th class="py-3.5 px-4 font-semibold">รายการรับ</th>
-                                <th class="py-3.5 px-4 font-semibold text-right">งบประมาณ (บาท)</th>
-                                <th class="py-3.5 px-4 font-semibold text-right">รายรับจริง (บาท)</th>
-                                <th class="py-3.5 px-4 font-semibold w-48">ความคืบหน้า (% รับจริง)</th>
-                            </tr>
-                        </thead>
-                        <tbody id="income-table-body" class="divide-y divide-slate-100 text-sm">
-                            <!-- Dynamic Rows -->
-                        </tbody>
-                        <tfoot id="income-table-foot" class="bg-slate-50 font-bold text-slate-800 border-t-2 border-slate-200 text-sm">
-                        </tfoot>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Table 2: Expense Details -->
-            <div class="glass-card rounded-2xl overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-amber-50/50">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-sm">
-                            <i class="fa-solid fa-circle-arrow-up text-sm"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-base font-bold text-slate-800">ตารางรายละเอียดรายจ่าย</h3>
-                            <p class="text-xs text-slate-500">เรียงลำดับจากจำนวนเงินรายจ่ายจริงมากไปน้อยโดยอัตโนมัติ</p>
-                        </div>
-                    </div>
-                    <span id="expense-table-count" class="text-xs font-semibold bg-amber-100 text-amber-800 px-3 py-1 rounded-full self-start sm:self-auto">
-                        แสดง 0 รายการ
-                    </span>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
-                                <th class="py-3.5 px-4 font-semibold w-12 text-center">#</th>
-                                <th class="py-3.5 px-4 font-semibold">รายการจ่าย</th>
-                                <th class="py-3.5 px-4 font-semibold">หมวดหมู่</th>
-                                <th class="py-3.5 px-4 font-semibold text-right">งบประมาณ (บาท)</th>
-                                <th class="py-3.5 px-4 font-semibold text-right">รายจ่ายจริง (บาท)</th>
-                                <th class="py-3.5 px-4 font-semibold w-48">ความคืบหน้า (% เบิกจ่าย)</th>
-                            </tr>
-                        </thead>
-                        <tbody id="expense-table-body" class="divide-y divide-slate-100 text-sm">
-                            <!-- Dynamic Rows -->
-                        </tbody>
-                        <tfoot id="expense-table-foot" class="bg-slate-50 font-bold text-slate-800 border-t-2 border-slate-200 text-sm">
-                        </tfoot>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-            <div>Dashboard รายรับ-รายจ่าย วิทยาลัยนานาชาติ (ปีงบประมาณ 2570)</div>
-            <div>ข้อมูลต้นทางเริ่มต้น: <strong>ว.นานาชาติ-30 พย 69.xlsx</strong> | อัปเดตไฟล์ใหม่ได้ทันทีผ่านปุ่มอัปโหลดด้านบน</div>
+        <!-- Dynamic Excel Upload Button -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <label for="excelUpload" class="cursor-pointer inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white text-indigo-700 hover:bg-indigo-50 font-medium text-sm rounded-xl shadow-sm transition duration-150">
+            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+            </svg>
+            <span>อัปโหลดไฟล์ Excel ใหม่ (.xlsx)</span>
+            <input id="excelUpload" type="file" accept=".xlsx, .xls" class="hidden" />
+          </label>
+          <button onclick="resetFilters()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-500/40 hover:bg-indigo-500/60 text-white border border-white/25 font-medium text-sm rounded-xl transition duration-150">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            <span>ล้างตัวกรอง</span>
+          </button>
         </div>
-    </footer>
+      </div>
+    </div>
+  </header>
 
-    <script>
-        // =========================================================================
-        // 1. INITIAL EMBEDDED DATA (จากไฟล์ ว.นานาชาติ-30 พย 69.xlsx)
-        // =========================================================================
-        const DEFAULT_INCOME_DATA = [
-            { name: "410201001 รายได้จากการจัดการศึกษา", budget: 4588720, actual: 1328543.04 },
-            { name: "410201011 รายได้จากการฝึกอบรม", budget: 1825200, actual: 216120.00 },
-            { name: "410201002 รายได้เงินผลประโยชน์", budget: 61200, actual: 21870.00 },
-            { name: "410201012 เงินบริจาค", budget: 80000, actual: 0 },
-            { name: "410201010 รายได้เงินอุดหนุนจากแหล่งเงินทุนภายนอก", budget: 0, actual: 0 },
-            { name: "410201009 รายได้จากการจำหน่ายสินทรัพย์", budget: 0, actual: 0 },
-            { name: "รับโอนจากหน่วยงานอื่น", budget: 0, actual: 0 }
-        ];
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
-        const DEFAULT_EXPENSE_DATA = [
-            // ค่าตอบแทนและค่าจ้างบุคลากร
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าจ้างพนักงานมหาวิทยาลัย อาจารย์ 1 อัตรา เลขที่ 1173-รศ.ดร.ศิริพร กิรติการกุล", budget: 602660, actual: 96580 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าจ้างเหมาบริการ (ส่วนกลาง) (น.ส.ณัจฉรียา ชัยประภา, นายกฤษกร ใจสาม,น.ส.พรรัมภา ขวัญยืน)", budget: 650000, actual: 90000 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าจ้างพนักงานส่วนงาน อาจารย์ 1 อัตรา เลขที่ 172-Miss Jing-Wun Wong", budget: 254160, actual: 42360 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าจ้างพนักงานส่วนงาน นักวิเคราะห์นโยบายและแผน 1 อัตรา เลขที่ 063-น.ส.เกวลิน นันปินตา", budget: 217800, actual: 36300 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าจ้างพนักงานส่วนงาน นักวิชาการศึกษา 1 อัตรา เลขที่ 197-น.ส.อนุธิดา ปูรณะพงศ์", budget: 217800, actual: 36300 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าจ้างเหมาบริการ(การเรียนการสอน)-น.ส.การะเกด ใจสดสวยสวัสดิ์", budget: 180000, actual: 30000 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าตอบแทนรายเดือน อาจารย์ 1 อัตรา เลขที่ 172-Miss Jing-Wun Wong", budget: 45840, actual: 7640 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "เงินสมทบประกันสังคม-อัตรา เลขที่ 063,197,160", budget: 31500, actual: 3500 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "เงินสมทบประกันสังคม-อัตรา เลขที่ 172", budget: 10500, actual: 1750 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าจ้างพนักงานส่วนงาน อาจารย์ 1 อัตรา เลขที่ 189-อัตราว่าง", budget: 304920, actual: 0 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าจ้างพนักงานส่วนงาน อาจารย์ 2 อัตรา เลขที่ 173,192-อัตราว่าง", budget: 540000, actual: 0 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "เงินสมทบประกันสังคม-อัตรา เลขที่ 189,173,192", budget: 31500, actual: 0 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าตอบแทนผู้บริหารที่มีวาระ-รองคณบดี-อ.ดร.สุธีรา สิทธิกุล", budget: 67200, actual: 0 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "เงินประจำตำแหน่งผู้บริหารที่มีวาระ-รองคณบดี-อ.ดร.สุธีรา สิทธิกุล", budget: 67200, actual: 0 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "เงินสมนาคุณผู้ช่วยคณบดี-Dr. Prakash Bhuyar", budget: 42000, actual: 0 },
-            { category: "ค่าตอบแทนและค่าจ้างบุคลากร", name: "ค่าจ้างพนักงานส่วนงาน นักวิเทศสัมพันธ์ 1 อัตรา เลขที่ 160-อัตราว่าง", budget: 217800, actual: 0 },
-            // การเรียนการสอนและวิชาการ
-            { category: "การเรียนการสอนและวิชาการ", name: "ค่าตอบแทนผู้ตรวจและหรือผู้ควบคุมคณะกรรมการสอบดุษฎีนิพนธ์ วิทยานิพนธ์ ปัญหาพิเศษ การค้นคว้าอิสระ หรือสารนิพนธ์", budget: 400000, actual: 215000 },
-            { category: "การเรียนการสอนและวิชาการ", name: "ค่าตอบแทนอื่นๆ (การเรียนการสอน)", budget: 32000, actual: 0 },
-            { category: "การเรียนการสอนและวิชาการ", name: "เงินค่าสอนพิเศษ", budget: 50000, actual: 0 },
-            // โครงการและพัฒนาบุคลากร
-            { category: "โครงการและพัฒนาบุคลากร", name: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย (มิติที่ 3) (เดินทางไปปฏิบัติงานต่างประเทศ)", budget: 300000, actual: 74124.64 },
-            { category: "โครงการและพัฒนาบุคลากร", name: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย-โครงการด้านการวิจัยและการพัฒนานวัตกรรม", budget: 100000, actual: 0 },
-            { category: "โครงการและพัฒนาบุคลากร", name: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย-โครงการบริการวิชาการ", budget: 250000, actual: 0 },
-            { category: "โครงการและพัฒนาบุคลากร", name: "ค่าใช้จ่ายในการสัมมนาและฝึกอบรม-พัฒนาบุคลากรสายวิชาการ", budget: 120000, actual: 0 },
-            { category: "โครงการและพัฒนาบุคลากร", name: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย- โครงการด้านการเรียนการสอน/ประกันคุณภาพ/ปรับปรุง-วิพากษ์หลักสูตร", budget: 220000, actual: 0 },
-            { category: "โครงการและพัฒนาบุคลากร", name: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย-โครงการ ECP", budget: 147950, actual: 0 },
-            { category: "โครงการและพัฒนาบุคลากร", name: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย-โครงการด้านแผนและคำรับรองประจำปี,ศึกษาดูงานประจำปี,ทำบุบำรุงศิลปวัฒนธรรม", budget: 250000, actual: 0 },
-            { category: "โครงการและพัฒนาบุคลากร", name: "ค่าใช้จ่ายในการสัมมนาและฝึกอบรม (พัฒนาบุคลากร-สายสนับสนุน)", budget: 56000, actual: 0 },
-            // ค่าใช้สอยและบริหารทั่วไป
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่าวัสดุ (ส่วนกลาง)", budget: 310000, actual: 34325.16 },
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่าเลี้ยงรับรอง (ส่วนกลาง)", budget: 30000, actual: 6750 },
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่ารับรองเหมาจ่าย (คณบดี,รองคณบดี)", budget: 20400, actual: 3400 },
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่าเบี้ยประชุม (กรรมการประจำวิทยาลัย)", budget: 24600, actual: 2900 },
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่าใช้จ่ายในการประชุมกรรมการประจำวิทยาลัย", budget: 7200, actual: 1850 },
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่าซ่อมแซมบำรุงรักษาทรัพย์สิน", budget: 327760, actual: 942 },
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่าใช้สอยอื่นๆ (ส่วนกลาง)", budget: 26500, actual: 800 },
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่าใช้จ่ายในการเดินทาง (ภายในประเทศ)", budget: 100000, actual: 0 },
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่าเบี้ยประกันภัย,ค่าภาษีรถประจำปี,ค่าตรวจสภาพรถ", budget: 2000, actual: 0 },
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่าสาธารณูปโภค ค่าบริการโทรศัพท์เคลื่อนที่", budget: 14000, actual: 0 },
-            { category: "ค่าใช้สอยและบริหารทั่วไป", name: "ค่าสาธารณูปโภค ค่าไปรษณียภัณฑ์", budget: 2000, actual: 0 },
-            // งบสำรองส่วนงาน
-            { category: "งบสำรองส่วนงาน", name: "งบสำรองส่วนงาน", budget: 1920, actual: 0 },
-            { category: "งบสำรองส่วนงาน", name: "งบสำรองส่วนงาน", budget: 281910, actual: 0 }
-        ];
+    <!-- Filter Control Panel -->
+    <section class="bg-white rounded-2xl p-5 card-shadow border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+          </svg>
+          ตัวกรองข้อมูลแบบ Interactive (คลิกเลือกเพื่ออัปเดตตัวเลขและกราฟทันที)
+        </h2>
+        <span id="fileStatusText" class="text-xs text-slate-400">แหล่งข้อมูล: ว.นานาชาติ-31 ตค 69.xlsx</span>
+      </div>
 
-        // Global State
-        let incomeData = [];
-        let expenseData = [];
-        let charts = {};
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <!-- Filter 1: ประเภทรายรับ -->
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1.5">ประเภทรายรับ</label>
+          <select id="revenueFilter" onchange="applyFilters()" class="w-full rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-700 py-2.5 px-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 border transition">
+            <option value="ALL">ทั้งหมด (ทุกรายการรายรับ)</option>
+          </select>
+        </div>
 
-        // Chart Global Font Config
-        Chart.defaults.font.family = "'Prompt', sans-serif";
-        Chart.defaults.color = '#475569';
+        <!-- Filter 2: หมวดหมู่รายจ่าย -->
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1.5">หมวดหมู่รายจ่าย</label>
+          <select id="expenseCategoryFilter" onchange="onCategoryChange()" class="w-full rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-700 py-2.5 px-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 border transition">
+            <option value="ALL">ทั้งหมด (ทุกหมวดหมู่รายจ่าย)</option>
+          </select>
+        </div>
 
-        // =========================================================================
-        // 2. HELPER FUNCTIONS
-        // =========================================================================
-        function formatCurrency(val) {
-            return Number(val || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
+        <!-- Filter 3: รายการจ่ายเฉพาะเจาะจง -->
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1.5">รายการรายจ่ายย่อย</label>
+          <select id="expenseItemFilter" onchange="applyFilters()" class="w-full rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-700 py-2.5 px-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 border transition">
+            <option value="ALL">ทั้งหมดในหมวดที่เลือก</option>
+          </select>
+        </div>
 
-        function formatCompact(val) {
-            const num = Number(val || 0);
-            if (Math.abs(num) >= 1000000) return (num / 1000000).toFixed(2) + 'M';
-            if (Math.abs(num) >= 1000) return (num / 1000).toFixed(1) + 'k';
-            return num.toLocaleString('th-TH');
-        }
+        <!-- Filter 4: สถานะการเบิกจ่าย -->
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1.5">สถานะรายการ (รับ/จ่ายจริง)</label>
+          <select id="activityFilter" onchange="applyFilters()" class="w-full rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-700 py-2.5 px-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 border transition">
+            <option value="ALL">แสดงทั้งหมด (รวมรายการที่ยังเป็น 0)</option>
+            <option value="ACTIVE_ONLY">เฉพาะรายการที่มีการรับ-จ่ายจริง (> 0 บาท)</option>
+            <option value="ZERO_ONLY">เฉพาะรายการที่ยังไม่มียอดเคลื่อนไหว (= 0 บาท)</option>
+          </select>
+        </div>
+      </div>
+    </section>
 
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const bgColor = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-indigo-600';
-            const icon = type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info';
-            
-            toast.className = `${bgColor} text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium pointer-events-auto transform transition-all duration-300 translate-x-full opacity-0`;
-            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
-            container.appendChild(toast);
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <!-- KPI 1: งบประมาณที่ตั้งไว้ -->
+      <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">งบประมาณตั้งรับ / ตั้งจ่าย</p>
+            <h3 id="kpiBudget" class="text-2xl font-bold text-slate-800 mt-2">฿6,555,120</h3>
+          </div>
+          <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4 flex items-center justify-between text-xs text-slate-500">
+          <span id="kpiBudgetSub">งบรับ: ฿6,555,120 | งบจ่าย: ฿6,555,120</span>
+        </div>
+      </div>
 
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-x-full', 'opacity-0');
-            });
+      <!-- KPI 2: รายรับจริง -->
+      <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">รายรับจริงสะสม</p>
+            <h3 id="kpiActualRev" class="text-2xl font-bold text-emerald-600 mt-2">฿128,160</h3>
+          </div>
+          <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-500">คิดเป็นร้อยละของงบประมาณรับ</span>
+            <span id="kpiRevPct" class="font-semibold text-emerald-600">1.96%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-1.5">
+            <div id="kpiRevBar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 1.96%"></div>
+          </div>
+        </div>
+      </div>
 
-            setTimeout(() => {
-                toast.classList.add('translate-x-full', 'opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
-        }
+      <!-- KPI 3: รายจ่ายจริง -->
+      <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">รายจ่ายจริงสะสม</p>
+            <h3 id="kpiActualExp" class="text-2xl font-bold text-rose-600 mt-2">฿175,765</h3>
+          </div>
+          <div class="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-500">คิดเป็นร้อยละของงบประมาณจ่าย</span>
+            <span id="kpiExpPct" class="font-semibold text-rose-600">2.68%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-1.5">
+            <div id="kpiExpBar" class="bg-rose-500 h-1.5 rounded-full transition-all duration-500" style="width: 2.68%"></div>
+          </div>
+        </div>
+      </div>
 
-        // Auto-categorize expense items when uploading a new Excel file
-        function categorizeExpense(name) {
-            const text = String(name || '');
-            if (/ค่าจ้าง|เงินสมทบประกันสังคม|ค่าตอบแทนผู้บริหาร|เงินประจำตำแหน่ง|เงินสมนาคุณ|ค่าตอบแทนรายเดือน/.test(text)) {
-                return "ค่าตอบแทนและค่าจ้างบุคลากร";
-            }
-            if (/สอบดุษฎีนิพนธ์|วิทยานิพนธ์|การเรียนการสอน|ค่าสอนพิเศษ/.test(text)) {
-                return "การเรียนการสอนและวิชาการ";
-            }
-            if (/โครงการ|สัมมนาและฝึกอบรม|ECP/.test(text)) {
-                return "โครงการและพัฒนาบุคลากร";
-            }
-            if (/งบสำรอง/.test(text)) {
-                return "งบสำรองส่วนงาน";
-            }
-            return "ค่าใช้สอยและบริหารทั่วไป";
-        }
+      <!-- KPI 4: ดุลรายรับ-รายจ่ายจริง -->
+      <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">รายรับสูง/(ต่ำ)กว่ารายจ่าย</p>
+            <h3 id="kpiNetBalance" class="text-2xl font-bold text-amber-600 mt-2">-฿47,605</h3>
+          </div>
+          <div id="kpiNetIconBox" class="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4 flex items-center justify-between text-xs">
+          <span id="kpiNetStatus" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-medium">รายจ่ายสูงกว่ารายรับ</span>
+          <span id="kpiRemainingBudget" class="text-slate-400">งบจ่ายคงเหลือ: 97.32%</span>
+        </div>
+      </div>
+    </section>
 
-        // =========================================================================
-        // 3. INITIALIZATION & FILTER DROPDOWNS
-        // =========================================================================
-        function resetToDefaultData() {
-            incomeData = JSON.parse(JSON.stringify(DEFAULT_INCOME_DATA));
-            expenseData = JSON.parse(JSON.stringify(DEFAULT_EXPENSE_DATA));
-            document.getElementById('data-period-label').textContent = 'ปีงบประมาณ 2570 | ช่วง 1 ตุลาคม 2569 - 30 พฤศจิกายน 2569 (2 เดือน)';
-            document.getElementById('filter-search').value = '';
-            document.getElementById('filter-nonzero').checked = false;
-            populateFilterDropdowns();
-            applyFilters();
-            showToast('รีเซ็ตข้อมูลกลับเป็นข้อมูลเริ่มต้นเรียบร้อยแล้ว', 'info');
-        }
+    <!-- Note Banner from Sheet 1 -->
+    <div id="noteBanner" class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+      </svg>
+      <div class="text-xs sm:text-sm text-amber-900 leading-relaxed">
+        <span class="font-semibold">หมายเหตุประกอบงบการเงิน:</span>
+        <span id="noteContent">เดือนตุลาคม 2569 ยังไม่มีการชำระค่าธรรมเนียมการศึกษาของนักศึกษาระดับบัณฑิตศึกษา เนื่องจากเป็นช่วงสอบปลายภาคเรียนที่ 1/2569 และเป็นช่วงของการดำเนินการส่งโครงร่างวิทยานิพนธ์และดุษฎีนิพนธ์ของนักศึกษา การชำระค่าธรรมเนียมการศึกษาตามกำหนดการจะเริ่มชำระในวันที่ 23-29 พฤศจิกายน 2569</span>
+      </div>
+    </div>
 
-        function populateFilterDropdowns() {
-            const incomeSelect = document.getElementById('filter-income-type');
-            const expenseSelect = document.getElementById('filter-expense-cat');
+    <!-- Charts Row 1 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Chart 1: สัดส่วนรายรับจริง (Donut) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-6 card-shadow border border-slate-100 flex flex-col">
+        <div class="mb-4">
+          <h3 class="text-base font-bold text-slate-800">สัดส่วนแหล่งที่มาของรายรับจริง</h3>
+          <p class="text-xs text-slate-500">เปรียบเทียบสัดส่วนรายรับที่จัดเก็บได้จริงตามหมวดรายได้</p>
+        </div>
+        <div class="relative flex-1 min-h-[260px] flex items-center justify-center">
+          <canvas id="revenueDonutChart"></canvas>
+        </div>
+      </div>
 
-            // Preserve current selection if still valid
-            const prevIncome = incomeSelect.value;
-            const prevExpense = expenseSelect.value;
+      <!-- Chart 2: เปรียบเทียบงบประมาณ vs รายรับจริง (Grouped Bar) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-6 card-shadow border border-slate-100 flex flex-col">
+        <div class="mb-4">
+          <h3 class="text-base font-bold text-slate-800">เปรียบเทียบประมาณการรายรับ vs รายรับจริง</h3>
+          <p class="text-xs text-slate-500">แสดงเป้าหมายตามเล่มงบประมาณเทียบกับยอดจัดเก็บได้จริง (บาท)</p>
+        </div>
+        <div class="relative flex-1 min-h-[260px]">
+          <canvas id="revenueBarChart"></canvas>
+        </div>
+      </div>
+    </section>
 
-            incomeSelect.innerHTML = '<option value="ALL">ทั้งหมด (ทุกรายการรับ)</option>';
-            const uniqueIncomes = [...new Set(incomeData.map(i => i.name))];
-            uniqueIncomes.forEach(name => {
-                const opt = document.createElement('option');
-                opt.value = name;
-                opt.textContent = name.length > 45 ? name.substring(0, 45) + '...' : name;
-                incomeSelect.appendChild(opt);
-            });
-            if (uniqueIncomes.includes(prevIncome)) incomeSelect.value = prevIncome;
+    <!-- Charts Row 2 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Chart 3: สัดส่วนรายจ่ายแยกตามหมวดหมู่ (Donut) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-6 card-shadow border border-slate-100 flex flex-col">
+        <div class="mb-4">
+          <h3 class="text-base font-bold text-slate-800">โครงสร้างงบรายจ่ายแยกตามหมวดหมู่</h3>
+          <p class="text-xs text-slate-500">สัดส่วนยอดเบิกจ่ายจริง (หรือยอดตั้งงบประมาณหากยังไม่เบิกจ่าย)</p>
+        </div>
+        <div class="relative flex-1 min-h-[280px] flex items-center justify-center">
+          <canvas id="expenseCategoryChart"></canvas>
+        </div>
+      </div>
 
-            expenseSelect.innerHTML = '<option value="ALL">ทั้งหมด (ทุกหมวดหมู่รายจ่าย)</option>';
-            const uniqueCats = [...new Set(expenseData.map(e => e.category))];
-            uniqueCats.forEach(cat => {
-                const opt = document.createElement('option');
-                opt.value = cat;
-                opt.textContent = cat;
-                expenseSelect.appendChild(opt);
-            });
-            if (uniqueCats.includes(prevExpense)) expenseSelect.value = prevExpense;
-        }
+      <!-- Chart 4: Top รายการเบิกจ่ายจริงสูงสุด (Horizontal Bar) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-6 card-shadow border border-slate-100 flex flex-col">
+        <div class="mb-4">
+          <h3 class="text-base font-bold text-slate-800">รายการรายจ่ายที่มีการเบิกจ่ายจริงสูงสุด (Top Expense Items)</h3>
+          <p class="text-xs text-slate-500">เปรียบเทียบยอดจ่ายจริงกับงบประมาณที่ตั้งไว้รายรายการ</p>
+        </div>
+        <div class="relative flex-1 min-h-[280px]">
+          <canvas id="expenseTopBarChart"></canvas>
+        </div>
+      </div>
+    </section>
 
-        // =========================================================================
-        // 4. APPLY FILTERS & UPDATE EVERYTHING
-        // =========================================================================
-        function applyFilters() {
-            const selectedIncome = document.getElementById('filter-income-type').value;
-            const selectedExpenseCat = document.getElementById('filter-expense-cat').value;
-            const searchQuery = document.getElementById('filter-search').value.trim().toLowerCase();
-            const onlyNonZero = document.getElementById('filter-nonzero').checked;
+    <!-- Detailed Data Tables with Tabs -->
+    <section class="bg-white rounded-2xl card-shadow border border-slate-100 overflow-hidden">
+      <div class="border-b border-slate-100 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl w-fit">
+          <button id="tabExpBtn" onclick="switchTab('expense')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition">
+            ตารางรายละเอียดรายจ่าย (<span id="expCountBadge">40</span>)
+          </button>
+          <button id="tabRevBtn" onclick="switchTab('revenue')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+            ตารางรายละเอียดรายรับ (<span id="revCountBadge">7</span>)
+          </button>
+        </div>
 
-            // Filter Income
-            const filteredIncome = incomeData.filter(item => {
-                if (selectedIncome !== 'ALL' && item.name !== selectedIncome) return false;
-                if (searchQuery && !item.name.toLowerCase().includes(searchQuery)) return false;
-                if (onlyNonZero && item.actual <= 0) return false;
-                return true;
-            }).sort((a, b) => b.actual - a.actual || b.budget - a.budget);
+        <div class="relative">
+          <input type="text" id="searchInput" onkeyup="applyFilters()" placeholder="ค้นหาชื่อรายการ / บุคลากร / เลขที่อัตรา..." class="w-full sm:w-72 pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+        </div>
+      </div>
 
-            // Filter Expense
-            const filteredExpense = expenseData.filter(item => {
-                if (selectedExpenseCat !== 'ALL' && item.category !== selectedExpenseCat) return false;
-                if (searchQuery && !item.name.toLowerCase().includes(searchQuery) && !item.category.toLowerCase().includes(searchQuery)) return false;
-                if (onlyNonZero && item.actual <= 0) return false;
-                return true;
-            }).sort((a, b) => b.actual - a.actual || b.budget - a.budget);
+      <!-- Expense Table -->
+      <div id="expenseTableContainer" class="overflow-x-auto max-h-[480px]">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-slate-50 sticky top-0 z-10 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200">
+            <tr>
+              <th class="py-3.5 px-6">รายการรายจ่าย</th>
+              <th class="py-3.5 px-4">หมวดหมู่</th>
+              <th class="py-3.5 px-4 text-right">งบประมาณตั้งจ่าย</th>
+              <th class="py-3.5 px-4 text-right">จ่ายจริง</th>
+              <th class="py-3.5 px-4 text-right">คงเหลือ</th>
+              <th class="py-3.5 px-6 text-right">% เบิกจ่าย</th>
+            </tr>
+          </thead>
+          <tbody id="expenseTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
 
-            updateKPIs(filteredIncome, filteredExpense);
-            updateCharts(filteredIncome, filteredExpense);
-            renderIncomeTable(filteredIncome);
-            renderExpenseTable(filteredExpense);
-        }
+      <!-- Revenue Table -->
+      <div id="revenueTableContainer" class="overflow-x-auto max-h-[480px] hidden">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-slate-50 sticky top-0 z-10 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200">
+            <tr>
+              <th class="py-3.5 px-6">รายการรายรับ</th>
+              <th class="py-3.5 px-4 text-right">งบประมาณรายรับ</th>
+              <th class="py-3.5 px-4 text-right">รายรับจริง</th>
+              <th class="py-3.5 px-4 text-right">ส่วนต่างคงเหลือ</th>
+              <th class="py-3.5 px-6 text-right">% จัดเก็บจริง</th>
+            </tr>
+          </thead>
+          <tbody id="revenueTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
 
-        // =========================================================================
-        // 5. UPDATE KPI CARDS
-        // =========================================================================
-        function updateKPIs(fIncome, fExpense) {
-            const incBudget = fIncome.reduce((s, i) => s + i.budget, 0);
-            const incActual = fIncome.reduce((s, i) => s + i.actual, 0);
-            const incPct = incBudget > 0 ? (incActual / incBudget) * 100 : 0;
+  </main>
 
-            const expBudget = fExpense.reduce((s, e) => s + e.budget, 0);
-            const expActual = fExpense.reduce((s, e) => s + e.actual, 0);
-            const expPct = expBudget > 0 ? (expActual / expBudget) * 100 : 0;
+  <script>
+    // =========================================================================
+    // 1. EMBEDDED INITIAL DATASET (จากไฟล์ ว.นานาชาติ-31 ตค 69.xlsx)
+    // =========================================================================
+    let appState = {
+      meta: {
+        org: "วิทยาลัยนานาชาติ",
+        title: "Dashboard รายรับ-รายจ่าย งบประมาณเงินรายได้",
+        period: "ระหว่างวันที่ 1 ตุลาคม 2569 - 31 ตุลาคม 2569 (1 เดือน)",
+        fiscalYear: "ปีงบประมาณ 2570",
+        note: "เดือนตุลาคม 2569 ยังไม่มีการชำระค่าธรรมเนียมการศึกษาของนักศึกษาระดับบัณฑิตศึกษา เนื่องจากเป็นช่วงสอบปลายภาคเรียนที่ 1/2569 และเป็นช่วงของการดำเนินการส่งโครงร่างวิทยานิพนธ์และดุษฎีนิพนธ์ของนักศึกษา การชำระค่าธรรมเนียมการศึกษาตามกำหนดการจะเริ่มชำระในวันที่ 23-29 พฤศจิกายน 2569"
+      },
+      revenues: [
+        { item: "410201001 รายได้จากการจัดการศึกษา", budget: 4588720, actual: 0 },
+        { item: "410201002 รายได้เงินผลประโยชน์", budget: 61200, actual: 16380 },
+        { item: "410201010 รายได้เงินอุดหนุนจากแหล่งเงินทุนภายนอก", budget: 0, actual: 0 },
+        { item: "410201011 รายได้จากการฝึกอบรม", budget: 1825200, actual: 111780 },
+        { item: "410201012 เงินบริจาค", budget: 80000, actual: 0 },
+        { item: "410201009 รายได้จากการจําหน่ายสินทรัพย์", budget: 0, actual: 0 },
+        { item: "รับโอนจากหน่วยงานอื่น", budget: 0, actual: 0 }
+      ],
+      expenses: [
+        { item: "ค่าจ้างพนักงานส่วนงาน อาจารย์ 1 อัตรา เลขที่ 189-อัตราว่าง", budget: 304920, actual: 0 },
+        { item: "ค่าจ้างพนักงานส่วนงาน อาจารย์ 2 อัตรา เลขที่ 173,192-อัตราว่าง", budget: 840000, actual: 0 },
+        { item: "เงินสมทบประกันสังคม-อัตรา เลขที่ 189,173,192", budget: 31500, actual: 0 },
+        { item: "ค่าตอบแทนผู้บริหารที่มีวาระ-รองคณบดี-อ.ดร.สุธีรา สิทธิกุล", budget: 67200, actual: 0 },
+        { item: "เงินประจำตำแหน่งผู้บริหารที่มีวาระ-รองคณบดี-อ.ดร.สุธีรา สิทธิกุล", budget: 67200, actual: 0 },
+        { item: "เงินสมนาคุณผู้ช่วยคณบดี-Dr. Prakash Bhuyar", budget: 42000, actual: 0 },
+        { item: "ค่าจ้างพนักงานมหาวิทยาลัย อาจารย์ 1 อัตรา เลขที่ 1173-รศ.ดร.ศิริพร กิรติการกุล", budget: 602660, actual: 48290 },
+        { item: "ค่าจ้างพนักงานส่วนงาน อาจารย์ 1 อัตรา เลขที่ 172-Miss Jing-Wun Wong", budget: 254160, actual: 21180 },
+        { item: "ค่าตอบแทนรายเดือน อาจารย์ 1 อัตรา เลขที่ 172-Miss Jing-Wun Wong", budget: 45840, actual: 3820 },
+        { item: "เงินสมทบประกันสังคม-อัตรา เลขที่ 172", budget: 10500, actual: 875 },
+        { item: "ค่าจ้างพนักงานส่วนงาน นักวิเคราะห์นโยบายและแผน 1 อัตรา เลขที่ 063-น.ส.เกวลิน นันปินตา", budget: 217800, actual: 18150 },
+        { item: "ค่าจ้างพนักงานส่วนงาน นักวิชาการศึกษา 1 อัตรา เลขที่ 197-น.ส.อนุธิดา ปูรณะพงศ์", budget: 217800, actual: 18150 },
+        { item: "ค่าจ้างพนักงานส่วนงาน นักวิเทศสัมพันธ์ 1 อัตรา เลขที่ 160-อัตราว่าง", budget: 217800, actual: 0 },
+        { item: "เงินสมทบประกันสังคม-อัตรา เลขที่ 063,197,160", budget: 31500, actual: 1750 },
+        { item: "งบสำรองส่วนงาน", budget: 1920, actual: 0 },
+        { item: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย-โครงการด้านการวิจัยและการพัฒนานวัตกรรม", budget: 100000, actual: 0 },
+        { item: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย-โครงการบริการวิชาการ", budget: 250000, actual: 0 },
+        { item: "ค่าใช้จ่ายในการสัมมนาและฝึกอบรม-พัฒนาบุคลากรสายวิชาการ", budget: 120000, actual: 0 },
+        { item: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย- โครงการด้านการเรียนการสอน/ประกันคุณภาพ/ปรับปรุง-วิพากษ์หลักสูตร", budget: 220000, actual: 0 },
+        { item: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย-โครงการ ECP", budget: 147950, actual: 0 },
+        { item: "ค่าตอบแทนอื่นๆ (การเรียนการสอน)", budget: 32000, actual: 0 },
+        { item: "ค่าตอบแทนผู้ตรวจและหรือผู้ควบคุมคณะกรรมการสอบดุษฎีนิพนธ์ วิทยานิพนธ์ ปัญหาพิเศษ การค้นคว้าอิสระ หรือสารนิพนธ์", budget: 100000, actual: 0 },
+        { item: "เงินค่าสอนพิเศษ", budget: 50000, actual: 0 },
+        { item: "ค่าจ้างเหมาบริการ(การเรียนการสอน)-น.ส.การะเกด ใจสดสวยสวัสดิ์", budget: 180000, actual: 15000 },
+        { item: "ค่าเบี้ยประชุม (กรรมการประจำวิทยาลัย)", budget: 24600, actual: 1450 },
+        { item: "ค่าใช้สอยอื่นๆ (ส่วนกลาง)", budget: 26500, actual: 0 },
+        { item: "ค่าจ้างเหมาบริการ (ส่วนกลาง) (น.ส.ณัจฉรียา ชัยประภา, นายกฤษกร ใจสาม,น.ส.พรรัมภา ขวัญยืน)", budget: 650000, actual: 45000 },
+        { item: "ค่าใช้จ่ายในการเดินทาง (ภายในประเทศ)", budget: 100000, actual: 0 },
+        { item: "ค่าใช้จ่ายในการประชุมกรรมการประจำวิทยาลัย", budget: 7200, actual: 400 },
+        { item: "ค่าเบี้ยประกันภัย,ค่าภาษีรถประจำปี,ค่าตรวจสภาพรถ", budget: 2000, actual: 0 },
+        { item: "ค่าเลี้ยงรับรอง (ส่วนกลาง)", budget: 30000, actual: 0 },
+        { item: "ค่าวัสดุ (ส่วนกลาง)", budget: 310000, actual: 0 },
+        { item: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย-โครงการด้านแผนและคำรับรองประจำปี,ศึกษาดูงานประจำปี,ทำบุบำรุงศิลปวัฒนธรรม", budget: 250000, actual: 0 },
+        { item: "ค่าสาธารณูปโภค ค่าบริการโทรศัพท์เคลื่อนที่", budget: 14000, actual: 0 },
+        { item: "ค่าสาธารณูปโภค ค่าไปรษณียภัณฑ์", budget: 2000, actual: 0 },
+        { item: "โครงการตามแผนปฏิบัติการมหาวิทยาลัย (มิติที่ 3) (เดินทางไปปฏิบัติงานต่างประเทศ)", budget: 300000, actual: 0 },
+        { item: "ค่าใช้จ่ายในการสัมมนาและฝึกอบรม (พัฒนาบุคลากร-สายสนับสนุน)", budget: 56000, actual: 0 },
+        { item: "งบสำรองส่วนงาน", budget: 281910, actual: 0 },
+        { item: "ค่าซ่อมแซมบำรุงรักษาทรัพย์สิน", budget: 327760, actual: 0 },
+        { item: "ค่ารับรองเหมาจ่าย (คณบดี,รองคณบดี)", budget: 20400, actual: 1700 }
+      ]
+    };
 
-            const netBalance = incActual - expActual;
-            const expToIncRatio = incActual > 0 ? (expActual / incActual) * 100 : 0;
+    // จัดหมวดหมู่รายจ่ายอัตโนมัติ (รองรับทั้งข้อมูลเดิมและแถวข้อมูลใหม่ในอนาคต)
+    function categorizeExpense(name) {
+      if (name.includes("ค่าจ้างพนักงาน") || name.includes("ประกันสังคม") || name.includes("เงินประจำตำแหน่ง") || name.includes("ค่าตอบแทนผู้บริหาร") || name.includes("เงินสมนาคุณผู้ช่วยคณบดี") || name.includes("ค่าตอบแทนรายเดือน")) {
+        return "1. งบบุคลากรและเงินสมทบ";
+      }
+      if (name.includes("ค่าจ้างเหมาบริการ") || name.includes("ค่าสอนพิเศษ") || name.includes("ค่าตอบแทน") || name.includes("ค่าเบี้ยประชุม") || name.includes("ค่ารับรองเหมาจ่าย")) {
+        return "2. ค่าจ้างเหมาบริการและค่าตอบแทน";
+      }
+      if (name.includes("โครงการตามแผนปฏิบัติการ") || name.includes("สัมมนาและฝึกอบรม")) {
+        return "3. โครงการและพัฒนาบุคลากร";
+      }
+      return "4. งบดำเนินงาน วัสดุ และงบสำรอง";
+    }
 
-            // KPI 1
-            document.getElementById('kpi-income-actual').textContent = '฿' + formatCurrency(incActual);
-            document.getElementById('kpi-income-pct').textContent = `${incPct.toFixed(1)}% ของงบประมาณ`;
-            document.getElementById('kpi-income-budget').textContent = 'งบ: ฿' + formatCompact(incBudget);
-            document.getElementById('kpi-income-bar').style.width = `${Math.min(incPct, 100)}%`;
+    function enrichExpenses() {
+      appState.expenses = appState.expenses.map((e, idx) => ({
+        ...e,
+        id: idx,
+        category: categorizeExpense(e.item)
+      }));
+    }
 
-            // KPI 2
-            document.getElementById('kpi-expense-actual').textContent = '฿' + formatCurrency(expActual);
-            document.getElementById('kpi-expense-pct').textContent = `${expPct.toFixed(1)}% ของงบประมาณ`;
-            document.getElementById('kpi-expense-budget').textContent = 'งบ: ฿' + formatCompact(expBudget);
-            document.getElementById('kpi-expense-bar').style.width = `${Math.min(expPct, 100)}%`;
+    // =========================================================================
+    // 2. INITIALIZE CHARTS
+    // =========================================================================
+    let charts = {};
+    Chart.defaults.font.family = "'Prompt', sans-serif";
+    Chart.defaults.color = "#64748b";
 
-            // KPI 3
-            const netEl = document.getElementById('kpi-net-balance');
-            const netStatus = document.getElementById('kpi-net-status');
-            netEl.textContent = (netBalance < 0 ? '-' : '') + '฿' + formatCurrency(Math.abs(netBalance));
-            if (netBalance >= 0) {
-                netEl.className = 'text-2xl sm:text-3xl font-bold text-indigo-700 mt-1';
-                netStatus.className = 'font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full';
-                netStatus.textContent = 'สถานะ: เกินดุล (ปกติ)';
-            } else {
-                netEl.className = 'text-2xl sm:text-3xl font-bold text-rose-600 mt-1';
-                netStatus.className = 'font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full';
-                netStatus.textContent = 'สถานะ: รายจ่ายสูงกว่ารับ';
-            }
-            document.getElementById('kpi-net-ratio').textContent = `สัดส่วนจ่าย/รับ: ${expToIncRatio.toFixed(1)}%`;
-            document.getElementById('kpi-net-bar').style.width = `${Math.min(expToIncRatio, 100)}%`;
+    const palette = [
+      "#4f46e5", "#10b981", "#f59e0b", "#ec4899", "#06b6d4",
+      "#8b5cf6", "#f43f5e", "#14b8a6", "#6366f1", "#84cc16"
+    ];
 
-            // KPI 4
-            document.getElementById('kpi-total-budget').textContent = '฿' + formatCurrency(expBudget);
-            document.getElementById('kpi-budget-items').textContent = `รับ ${fIncome.length} | จ่าย ${fExpense.length} รายการ`;
-        }
-
-        // =========================================================================
-        // 6. UPDATE CHART.JS VISUALIZATIONS
-        // =========================================================================
-        function updateCharts(fIncome, fExpense) {
-            const incBudget = fIncome.reduce((s, i) => s + i.budget, 0);
-            const incActual = fIncome.reduce((s, i) => s + i.actual, 0);
-            const expBudget = fExpense.reduce((s, e) => s + e.budget, 0);
-            const expActual = fExpense.reduce((s, e) => s + e.actual, 0);
-
-            // Destroy existing charts to avoid hover overlap
-            Object.values(charts).forEach(c => { if (c) c.destroy(); });
-
-            // 1. Bar Chart: Budget vs Actual
-            const ctx1 = document.getElementById('chart-budget-vs-actual').getContext('2d');
-            charts.budgetVsActual = new Chart(ctx1, {
-                type: 'bar',
-                data: {
-                    labels: ['รายรับ', 'รายจ่าย'],
-                    datasets: [
-                        {
-                            label: 'งบประมาณที่ตั้งไว้',
-                            data: [incBudget, expBudget],
-                            backgroundColor: 'rgba(148, 163, 184, 0.45)',
-                            borderColor: '#64748b',
-                            borderWidth: 1.5,
-                            borderRadius: 8
-                        },
-                        {
-                            label: 'ยอดจริง (สะสม)',
-                            data: [incActual, expActual],
-                            backgroundColor: ['rgba(16, 185, 129, 0.85)', 'rgba(245, 158, 11, 0.85)'],
-                            borderColor: ['#059669', '#d97706'],
-                            borderWidth: 1.5,
-                            borderRadius: 8
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
-                        tooltip: {
-                            callbacks: {
-                                label: ctx => `${ctx.dataset.label}: ฿${formatCurrency(ctx.raw)}`
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: { callback: val => '฿' + formatCompact(val) },
-                            grid: { color: '#f1f5f9' }
-                        },
-                        x: { grid: { display: false } }
-                    }
+    function initCharts() {
+      // 1. Revenue Donut
+      charts.revDonut = new Chart(document.getElementById("revenueDonutChart"), {
+        type: "doughnut",
+        data: { labels: [], datasets: [{ data: [], backgroundColor: palette, borderWidth: 2, borderColor: "#ffffff" }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "65%",
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, padding: 14, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.raw || 0;
+                  const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                  const pct = total > 0 ? ((val / total) * 100).toFixed(2) : 0;
+                  return ` ฿${val.toLocaleString()} (${pct}%)`;
                 }
-            });
-
-            // 2. Horizontal Bar Chart: Top 10 Actual Expenses
-            const topExpenses = fExpense.filter(e => e.actual > 0).slice(0, 10);
-            const ctx2 = document.getElementById('chart-top-expenses').getContext('2d');
-            charts.topExpenses = new Chart(ctx2, {
-                type: 'bar',
-                data: {
-                    labels: topExpenses.map(e => e.name.length > 28 ? e.name.substring(0, 28) + '...' : e.name),
-                    datasets: [{
-                        label: 'รายจ่ายจริง (บาท)',
-                        data: topExpenses.map(e => e.actual),
-                        backgroundColor: 'rgba(79, 70, 229, 0.8)',
-                        hoverBackgroundColor: '#4f46e5',
-                        borderRadius: 6
-                    }]
-                },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                title: items => topExpenses[items[0].dataIndex]?.name || '',
-                                label: ctx => `เบิกจ่ายจริง: ฿${formatCurrency(ctx.raw)} (${expActual > 0 ? ((ctx.raw / expActual) * 100).toFixed(1) : 0}%)`
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            beginAtZero: true,
-                            ticks: { callback: val => '฿' + formatCompact(val) },
-                            grid: { color: '#f1f5f9' }
-                        },
-                        y: { grid: { display: false }, ticks: { font: { size: 11 } } }
-                    }
-                }
-            });
-
-            // 3. Donut Chart: Income Breakdown
-            const activeIncomes = fIncome.filter(i => i.actual > 0);
-            const ctx3 = document.getElementById('chart-income-donut').getContext('2d');
-            charts.incomeDonut = new Chart(ctx3, {
-                type: 'doughnut',
-                data: {
-                    labels: activeIncomes.length ? activeIncomes.map(i => i.name.replace(/^\d+\s*/, '')) : ['ไม่มีรายรับจริง'],
-                    datasets: [{
-                        data: activeIncomes.length ? activeIncomes.map(i => i.actual) : [1],
-                        backgroundColor: activeIncomes.length
-                            ? ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4']
-                            : ['#e2e8f0'],
-                        borderWidth: 2,
-                        borderColor: '#ffffff'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '62%',
-                    plugins: {
-                        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { size: 11 } } },
-                        tooltip: {
-                            callbacks: {
-                                label: ctx => {
-                                    if (!activeIncomes.length) return 'ไม่มีข้อมูล';
-                                    const pct = incActual > 0 ? ((ctx.raw / incActual) * 100).toFixed(1) : 0;
-                                    return ` ฿${formatCurrency(ctx.raw)} (${pct}%)`;
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-
-            // 4. Donut Chart: Expense Category Breakdown
-            const catMap = {};
-            fExpense.forEach(e => {
-                if (e.actual > 0) {
-                    catMap[e.category] = (catMap[e.category] || 0) + e.actual;
-                }
-            });
-            const catLabels = Object.keys(catMap);
-            const catValues = Object.values(catMap);
-
-            const ctx4 = document.getElementById('chart-expense-donut').getContext('2d');
-            charts.expenseDonut = new Chart(ctx4, {
-                type: 'doughnut',
-                data: {
-                    labels: catLabels.length ? catLabels : ['ไม่มีรายจ่ายจริง'],
-                    datasets: [{
-                        data: catValues.length ? catValues : [1],
-                        backgroundColor: catValues.length
-                            ? ['#4f46e5', '#f59e0b', '#10b981', '#f43f5e', '#8b5cf6', '#06b6d4']
-                            : ['#e2e8f0'],
-                        borderWidth: 2,
-                        borderColor: '#ffffff'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '62%',
-                    plugins: {
-                        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { size: 11 } } },
-                        tooltip: {
-                            callbacks: {
-                                label: ctx => {
-                                    if (!catValues.length) return 'ไม่มีข้อมูล';
-                                    const pct = expActual > 0 ? ((ctx.raw / expActual) * 100).toFixed(1) : 0;
-                                    return ` ฿${formatCurrency(ctx.raw)} (${pct}%)`;
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        // =========================================================================
-        // 7. RENDER TABLES
-        // =========================================================================
-        function renderIncomeTable(fIncome) {
-            const tbody = document.getElementById('income-table-body');
-            const tfoot = document.getElementById('income-table-foot');
-            document.getElementById('income-table-count').textContent = `แสดง ${fIncome.length} รายการ`;
-
-            if (!fIncome.length) {
-                tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">ไม่พบรายการรับตามเงื่อนไขที่กรอง</td></tr>';
-                tfoot.innerHTML = '';
-                return;
+              }
             }
+          }
+        }
+      });
 
-            let totalBudget = 0, totalActual = 0;
-            tbody.innerHTML = fIncome.map((item, idx) => {
-                totalBudget += item.budget;
-                totalActual += item.actual;
-                const pct = item.budget > 0 ? (item.actual / item.budget) * 100 : (item.actual > 0 ? 100 : 0);
+      // 2. Revenue Grouped Bar
+      charts.revBar = new Chart(document.getElementById("revenueBarChart"), {
+        type: "bar",
+        data: {
+          labels: [],
+          datasets: [
+            { label: "งบประมาณรายรับ", data: [], backgroundColor: "#cbd5e1", borderRadius: 6 },
+            { label: "รายรับจริง", data: [], backgroundColor: "#10b981", borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ฿${Number(ctx.raw).toLocaleString()}` }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: "#f1f5f9" }, ticks: { callback: v => "฿" + (v >= 1000000 ? (v/1000000).toFixed(1) + "M" : v.toLocaleString()) } },
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
 
-                return `
-                    <tr class="hover:bg-emerald-50/30 transition">
-                        <td class="py-3 px-4 text-center text-slate-400 text-xs">${idx + 1}</td>
-                        <td class="py-3 px-4 font-medium text-slate-700">${item.name}</td>
-                        <td class="py-3 px-4 text-right text-slate-600">${formatCurrency(item.budget)}</td>
-                        <td class="py-3 px-4 text-right font-semibold ${item.actual > 0 ? 'text-emerald-600' : 'text-slate-400'}">${formatCurrency(item.actual)}</td>
-                        <td class="py-3 px-4">
-                            <div class="flex items-center gap-2">
-                                <div class="flex-grow bg-slate-100 rounded-full h-2 overflow-hidden">
-                                    <div class="bg-emerald-500 h-2 rounded-full" style="width: ${Math.min(pct, 100)}%"></div>
-                                </div>
-                                <span class="text-xs font-medium text-slate-600 w-11 text-right">${pct.toFixed(1)}%</span>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+      // 3. Expense Category Donut
+      charts.expCatDonut = new Chart(document.getElementById("expenseCategoryChart"), {
+        type: "doughnut",
+        data: { labels: [], datasets: [{ data: [], backgroundColor: ["#6366f1", "#f43f5e", "#f59e0b", "#06b6d4"], borderWidth: 2, borderColor: "#ffffff" }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "62%",
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, padding: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.raw || 0;
+                  const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                  const pct = total > 0 ? ((val / total) * 100).toFixed(2) : 0;
+                  return ` ฿${val.toLocaleString()} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
 
-            const totalPct = totalBudget > 0 ? (totalActual / totalBudget) * 100 : 0;
-            tfoot.innerHTML = `
-                <tr>
-                    <td colspan="2" class="py-3.5 px-4 text-right">รวมรายรับทั้งหมด</td>
-                    <td class="py-3.5 px-4 text-right">${formatCurrency(totalBudget)}</td>
-                    <td class="py-3.5 px-4 text-right text-emerald-700">${formatCurrency(totalActual)}</td>
-                    <td class="py-3.5 px-4 text-xs text-slate-600 text-right">${totalPct.toFixed(2)}% ของงบ</td>
-                </tr>
+      // 4. Top Expense Horizontal Bar
+      charts.expTopBar = new Chart(document.getElementById("expenseTopBarChart"), {
+        type: "bar",
+        data: {
+          labels: [],
+          datasets: [
+            { label: "จ่ายจริง", data: [], backgroundColor: "#f43f5e", borderRadius: 5 },
+            { label: "งบประมาณที่ตั้งไว้", data: [], backgroundColor: "#e2e8f0", borderRadius: 5 }
+          ]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ฿${Number(ctx.raw).toLocaleString()}` }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, grid: { color: "#f1f5f9" }, ticks: { callback: v => "฿" + v.toLocaleString() } },
+            y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 3. POPULATE FILTERS & FILTERING LOGIC
+    // =========================================================================
+    function populateFilterDropdowns() {
+      const revSelect = document.getElementById("revenueFilter");
+      revSelect.innerHTML = `<option value="ALL">ทั้งหมด (ทุกรายการรายรับ)</option>`;
+      appState.revenues.forEach((r, i) => {
+        revSelect.innerHTML += `<option value="${i}">${r.item}</option>`;
+      });
+
+      const catSelect = document.getElementById("expenseCategoryFilter");
+      const categories = [...new Set(appState.expenses.map(e => e.category))].sort();
+      catSelect.innerHTML = `<option value="ALL">ทั้งหมด (ทุกหมวดหมู่รายจ่าย)</option>`;
+      categories.forEach(c => {
+        catSelect.innerHTML += `<option value="${c}">${c}</option>`;
+      });
+
+      populateExpenseItemDropdown();
+    }
+
+    function populateExpenseItemDropdown() {
+      const selectedCat = document.getElementById("expenseCategoryFilter").value;
+      const itemSelect = document.getElementById("expenseItemFilter");
+      itemSelect.innerHTML = `<option value="ALL">ทั้งหมดในหมวดที่เลือก</option>`;
+      const filtered = selectedCat === "ALL"
+        ? appState.expenses
+        : appState.expenses.filter(e => e.category === selectedCat);
+
+      filtered.forEach(e => {
+        const shortName = e.item.length > 55 ? e.item.substring(0, 55) + "..." : e.item;
+        itemSelect.innerHTML += `<option value="${e.id}">${shortName}</option>`;
+      });
+    }
+
+    function onCategoryChange() {
+      populateExpenseItemDropdown();
+      applyFilters();
+    }
+
+    function resetFilters() {
+      document.getElementById("revenueFilter").value = "ALL";
+      document.getElementById("expenseCategoryFilter").value = "ALL";
+      populateExpenseItemDropdown();
+      document.getElementById("expenseItemFilter").value = "ALL";
+      document.getElementById("activityFilter").value = "ALL";
+      document.getElementById("searchInput").value = "";
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const revIdx = document.getElementById("revenueFilter").value;
+      const expCat = document.getElementById("expenseCategoryFilter").value;
+      const expItemId = document.getElementById("expenseItemFilter").value;
+      const activity = document.getElementById("activityFilter").value;
+      const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      // Filter Revenues
+      let filteredRevs = appState.revenues.filter((r, idx) => {
+        if (revIdx !== "ALL" && String(idx) !== revIdx) return false;
+        if (activity === "ACTIVE_ONLY" && r.actual <= 0) return false;
+        if (activity === "ZERO_ONLY" && r.actual > 0) return false;
+        if (keyword && !r.item.toLowerCase().includes(keyword)) return false;
+        return true;
+      });
+
+      // Filter Expenses
+      let filteredExps = appState.expenses.filter(e => {
+        if (expCat !== "ALL" && e.category !== expCat) return false;
+        if (expItemId !== "ALL" && String(e.id) !== expItemId) return false;
+        if (activity === "ACTIVE_ONLY" && e.actual <= 0) return false;
+        if (activity === "ZERO_ONLY" && e.actual > 0) return false;
+        if (keyword && !e.item.toLowerCase().includes(keyword) && !e.category.toLowerCase().includes(keyword)) return false;
+        return true;
+      });
+
+      updateDashboard(filteredRevs, filteredExps);
+    }
+
+    // =========================================================================
+    // 4. UPDATE KPIS, CHARTS & TABLES
+    // =========================================================================
+    function formatTHB(num) {
+      const sign = num < 0 ? "-" : "";
+      return sign + "฿" + Math.abs(num).toLocaleString("th-TH", { maximumFractionDigits: 2 });
+    }
+
+    function shortenLabel(str, maxLen = 28) {
+      const clean = str.replace(/^\d+\s+/, "");
+      return clean.length > maxLen ? clean.substring(0, maxLen) + "..." : clean;
+    }
+
+    function updateDashboard(revs, exps) {
+      // --- KPIs ---
+      const revBudget = revs.reduce((s, r) => s + r.budget, 0);
+      const revActual = revs.reduce((s, r) => s + r.actual, 0);
+      const expBudget = exps.reduce((s, e) => s + e.budget, 0);
+      const expActual = exps.reduce((s, e) => s + e.actual, 0);
+      const net = revActual - expActual;
+
+      const revPct = revBudget > 0 ? (revActual / revBudget) * 100 : 0;
+      const expPct = expBudget > 0 ? (expActual / expBudget) * 100 : 0;
+      const remExpPct = expBudget > 0 ? Math.max(0, 100 - expPct) : 0;
+
+      document.getElementById("kpiBudget").textContent = formatTHB(expBudget);
+      document.getElementById("kpiBudgetSub").textContent = `งบรับ (ที่กรอง): ${formatTHB(revBudget)} | งบจ่าย (ที่กรอง): ${formatTHB(expBudget)}`;
+
+      document.getElementById("kpiActualRev").textContent = formatTHB(revActual);
+      document.getElementById("kpiRevPct").textContent = `${revPct.toFixed(2)}%`;
+      document.getElementById("kpiRevBar").style.width = `${Math.min(100, revPct)}%`;
+
+      document.getElementById("kpiActualExp").textContent = formatTHB(expActual);
+      document.getElementById("kpiExpPct").textContent = `${expPct.toFixed(2)}%`;
+      document.getElementById("kpiExpBar").style.width = `${Math.min(100, expPct)}%`;
+
+      const netEl = document.getElementById("kpiNetBalance");
+      const netStatusEl = document.getElementById("kpiNetStatus");
+      const netIconBox = document.getElementById("kpiNetIconBox");
+      netEl.textContent = formatTHB(net);
+
+      if (net >= 0) {
+        netEl.className = "text-2xl font-bold text-emerald-600 mt-2";
+        netStatusEl.className = "px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium";
+        netStatusEl.textContent = "รายรับสูงกว่ารายจ่าย (เกินดุล)";
+        netIconBox.className = "p-2.5 bg-emerald-50 text-emerald-600 rounded-xl";
+      } else {
+        netEl.className = "text-2xl font-bold text-amber-600 mt-2";
+        netStatusEl.className = "px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-medium";
+        netStatusEl.textContent = "รายจ่ายสูงกว่ารายรับ";
+        netIconBox.className = "p-2.5 bg-amber-50 text-amber-600 rounded-xl";
+      }
+      document.getElementById("kpiRemainingBudget").textContent = `งบจ่ายคงเหลือ: ${remExpPct.toFixed(2)}%`;
+
+      // --- Chart 1: Revenue Donut ---
+      const activeRevs = revs.filter(r => r.actual > 0);
+      if (activeRevs.length > 0) {
+        charts.revDonut.data.labels = activeRevs.map(r => shortenLabel(r.item, 32));
+        charts.revDonut.data.datasets[0].data = activeRevs.map(r => r.actual);
+      } else {
+        charts.revDonut.data.labels = ["ยังไม่มีรายรับจริงในกลุ่มที่เลือก"];
+        charts.revDonut.data.datasets[0].data = [0];
+      }
+      charts.revDonut.update();
+
+      // --- Chart 2: Revenue Bar ---
+      const nonEmptyRevs = revs.filter(r => r.budget > 0 || r.actual > 0);
+      charts.revBar.data.labels = nonEmptyRevs.map(r => shortenLabel(r.item, 24));
+      charts.revBar.data.datasets[0].data = nonEmptyRevs.map(r => r.budget);
+      charts.revBar.data.datasets[1].data = nonEmptyRevs.map(r => r.actual);
+      charts.revBar.update();
+
+      // --- Chart 3: Expense Category Donut ---
+      const catMap = {};
+      const useActualForCat = expActual > 0;
+      exps.forEach(e => {
+        const val = useActualForCat ? e.actual : e.budget;
+        catMap[e.category] = (catMap[e.category] || 0) + val;
+      });
+      const catLabels = Object.keys(catMap).filter(k => catMap[k] > 0);
+      charts.expCatDonut.data.labels = catLabels.length ? catLabels : ["ไม่มีข้อมูล"];
+      charts.expCatDonut.data.datasets[0].data = catLabels.length ? catLabels.map(k => catMap[k]) : [0];
+      charts.expCatDonut.update();
+
+      // --- Chart 4: Top Expense Items ---
+      const sortedExps = [...exps]
+        .sort((a, b) => (b.actual - a.actual) || (b.budget - a.budget))
+        .slice(0, 8);
+      charts.expTopBar.data.labels = sortedExps.map(e => shortenLabel(e.item, 34));
+      charts.expTopBar.data.datasets[0].data = sortedExps.map(e => e.actual);
+      charts.expTopBar.data.datasets[1].data = sortedExps.map(e => e.budget);
+      charts.expTopBar.update();
+
+      // --- Tables ---
+      renderTables(revs, exps);
+    }
+
+    function renderTables(revs, exps) {
+      document.getElementById("expCountBadge").textContent = exps.length;
+      document.getElementById("revCountBadge").textContent = revs.length;
+
+      const expBody = document.getElementById("expenseTableBody");
+      expBody.innerHTML = exps.length === 0
+        ? `<tr><td colspan="6" class="py-8 text-center text-slate-400">ไม่พบรายการรายจ่ายตามเงื่อนไขที่กรอง</td></tr>`
+        : exps.map(e => {
+            const rem = e.budget - e.actual;
+            const pct = e.budget > 0 ? ((e.actual / e.budget) * 100).toFixed(2) : "0.00";
+            const badgeClass = e.actual > 0
+              ? "bg-rose-50 text-rose-600 font-semibold"
+              : "bg-slate-100 text-slate-500";
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="py-3 px-6 font-medium text-slate-700">${e.item}</td>
+                <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${e.category}</td>
+                <td class="py-3 px-4 text-right text-slate-600">${e.budget.toLocaleString()}</td>
+                <td class="py-3 px-4 text-right font-semibold ${e.actual > 0 ? 'text-rose-600' : 'text-slate-400'}">${e.actual.toLocaleString()}</td>
+                <td class="py-3 px-4 text-right text-slate-600">${rem.toLocaleString()}</td>
+                <td class="py-3 px-6 text-right">
+                  <span class="px-2.5 py-1 rounded-full text-xs ${badgeClass}">${pct}%</span>
+                </td>
+              </tr>
             `;
-        }
+          }).join("");
 
-        function renderExpenseTable(fExpense) {
-            const tbody = document.getElementById('expense-table-body');
-            const tfoot = document.getElementById('expense-table-foot');
-            document.getElementById('expense-table-count').textContent = `แสดง ${fExpense.length} รายการ`;
-
-            if (!fExpense.length) {
-                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">ไม่พบรายการจ่ายตามเงื่อนไขที่กรอง</td></tr>';
-                tfoot.innerHTML = '';
-                return;
-            }
-
-            let totalBudget = 0, totalActual = 0;
-            tbody.innerHTML = fExpense.map((item, idx) => {
-                totalBudget += item.budget;
-                totalActual += item.actual;
-                const pct = item.budget > 0 ? (item.actual / item.budget) * 100 : (item.actual > 0 ? 100 : 0);
-                
-                let barColor = 'bg-amber-500';
-                if (item.actual > 0) {
-                    if (pct >= 50) {
-                        barColor = 'bg-rose-500';
-                    } else {
-                        barColor = 'bg-indigo-500';
-                    }
-                }
-
-                return `
-                    <tr class="hover:bg-amber-50/30 transition">
-                        <td class="py-3 px-4 text-center text-slate-400 text-xs">${idx + 1}</td>
-                        <td class="py-3 px-4 font-medium text-slate-700">${item.name}</td>
-                        <td class="py-3 px-4"><span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg whitespace-nowrap">${item.category}</span></td>
-                        <td class="py-3 px-4 text-right text-slate-600">${formatCurrency(item.budget)}</td>
-                        <td class="py-3 px-4 text-right font-semibold ${item.actual > 0 ? 'text-amber-600' : 'text-slate-400'}">${formatCurrency(item.actual)}</td>
-                        <td class="py-3 px-4">
-                            <div class="flex items-center gap-2">
-                                <div class="flex-grow bg-slate-100 rounded-full h-2 overflow-hidden">
-                                    <div class="${barColor} h-2 rounded-full" style="width: ${Math.min(pct, 100)}%"></div>
-                                </div>
-                                <span class="text-xs font-medium text-slate-600 w-11 text-right">${pct.toFixed(1)}%</span>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-
-            const totalPct = totalBudget > 0 ? (totalActual / totalBudget) * 100 : 0;
-            tfoot.innerHTML = `
-                <tr>
-                    <td colspan="3" class="py-3.5 px-4 text-right">รวมรายจ่ายทั้งหมด</td>
-                    <td class="py-3.5 px-4 text-right">${formatCurrency(totalBudget)}</td>
-                    <td class="py-3.5 px-4 text-right text-amber-700">${formatCurrency(totalActual)}</td>
-                    <td class="py-3.5 px-4 text-xs text-slate-600 text-right">${totalPct.toFixed(2)}% ของงบ</td>
-                </tr>
+      const revBody = document.getElementById("revenueTableBody");
+      revBody.innerHTML = revs.length === 0
+        ? `<tr><td colspan="5" class="py-8 text-center text-slate-400">ไม่พบรายการรายรับตามเงื่อนไขที่กรอง</td></tr>`
+        : revs.map(r => {
+            const rem = r.budget - r.actual;
+            const pct = r.budget > 0 ? ((r.actual / r.budget) * 100).toFixed(2) : "0.00";
+            const badgeClass = r.actual > 0
+              ? "bg-emerald-50 text-emerald-600 font-semibold"
+              : "bg-slate-100 text-slate-500";
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="py-3 px-6 font-medium text-slate-700">${r.item}</td>
+                <td class="py-3 px-4 text-right text-slate-600">${r.budget.toLocaleString()}</td>
+                <td class="py-3 px-4 text-right font-semibold ${r.actual > 0 ? 'text-emerald-600' : 'text-slate-400'}">${r.actual.toLocaleString()}</td>
+                <td class="py-3 px-4 text-right text-slate-600">${rem.toLocaleString()}</td>
+                <td class="py-3 px-6 text-right">
+                  <span class="px-2.5 py-1 rounded-full text-xs ${badgeClass}">${pct}%</span>
+                </td>
+              </tr>
             `;
-        }
+          }).join("");
+    }
 
-        function renderExpenseTable(fExpense) {
-            const tbody = document.getElementById('expense-table-body');
-            const tfoot = document.getElementById('expense-table-foot');
-            document.getElementById('expense-table-count').textContent = `แสดง ${fExpense.length} รายการ`;
+    function switchTab(tab) {
+      const expBtn = document.getElementById("tabExpBtn");
+      const revBtn = document.getElementById("tabRevBtn");
+      const expCont = document.getElementById("expenseTableContainer");
+      const revCont = document.getElementById("revenueTableContainer");
 
-            if (!fExpense.length) {
-                tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">ไม่พบรายการจ่ายตามเงื่อนไขที่กรอง</td></tr>';
-                tfoot.innerHTML = '';
-                return;
+      if (tab === "expense") {
+        expBtn.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition";
+        revBtn.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition";
+        expCont.classList.remove("hidden");
+        revCont.classList.add("hidden");
+      } else {
+        revBtn.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition";
+        expBtn.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition";
+        revCont.classList.remove("hidden");
+        expCont.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 5. DYNAMIC EXCEL FILE PARSER (อัปเดตอัตโนมัติเมื่อเลือกไฟล์ Excel ใหม่)
+    // =========================================================================
+    document.getElementById("excelUpload").addEventListener("change", function (evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+
+          // 1) อ่านชีต "รับ-จ่าย" เพื่อดึงหัวรายงานและหมายเหตุ
+          if (workbook.Sheets["รับ-จ่าย"]) {
+            const summaryRows = XLSX.utils.sheet_to_json(workbook.Sheets["รับ-จ่าย"], { header: 1 });
+            if (summaryRows[0] && summaryRows[0][0]) appState.meta.org = String(summaryRows[0][0]).trim();
+            if (summaryRows[1] && summaryRows[1][0]) appState.meta.fiscalYear = String(summaryRows[1][0]).trim();
+            if (summaryRows[2] && summaryRows[2][0]) appState.meta.period = String(summaryRows[2][0]).trim();
+
+            // รวบรวมหมายเหตุตั้งแต่แถวที่มีคำว่า "หมายเหตุ" เป็นต้นไป
+            const noteIdx = summaryRows.findIndex(r => r[0] && String(r[0]).includes("หมายเหตุ"));
+            if (noteIdx !== -1) {
+              const notes = summaryRows.slice(noteIdx + 1)
+                .map(r => (r[0] ? String(r[0]).replace(/\*\*/g, "").trim() : ""))
+                .filter(Boolean)
+                .join(" ");
+              if (notes) appState.meta.note = notes;
             }
+          }
 
-            let totalBudget = 0, totalActual = 0;
-            tbody.innerHTML = fExpense.map((item, idx) => {
-                totalBudget += item.budget;
-                totalActual += item.actual;
-                const pct = item.budget > 0 ? (item.actual / item.budget) * 100 : (item.actual > 0 ? 100 : 0);
-                
-                let barColor = 'bg-amber-500';
-                let statusBadge = '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">ยังไม่เบิกจ่าย</span>';
-                if (item.actual > 0) {
-                    if (pct >= 50) {
-                        barColor = 'bg-rose-500';
-                        statusBadge = '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-700">เบิกจ่ายสูง</span>';
-                    } else {
-                        barColor = 'bg-indigo-500';
-                        statusBadge = '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700">กำลังดำเนินการ</span>';
-                    }
-                }
+          // 2) อ่านชีต "รายรับ" (รองรับจำนวนแถวที่เพิ่มขึ้นแบบ Dynamic)
+          if (workbook.Sheets["รายรับ"]) {
+            const revRows = XLSX.utils.sheet_to_json(workbook.Sheets["รายรับ"], { header: 1 });
+            const parsedRevs = [];
+            for (let i = 6; i < revRows.length; i++) {
+              const row = revRows[i];
+              if (!row || !row[0]) continue;
+              const label = String(row[0]).trim();
+              if (label === "เงินรายได้" || label.includes("รายการข้อมูล")) continue;
+              const budget = parseFloat(row[1]) || 0;
+              const actual = parseFloat(row[2]) || 0;
+              parsedRevs.push({ item: label, budget, actual });
+            }
+            if (parsedRevs.length > 0) appState.revenues = parsedRevs;
+          }
 
-                return `
-                    <tr class="hover:bg-amber-50/30 transition">
-                        <td class="py-3 px-4 text-center text-slate-400 text-xs">${idx + 1}</td>
-                        <td class="py-3 px-4 font-medium text-slate-700">${item.name}</td>
-                        <td class="py-3 px-4"><span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg whitespace-nowrap">${item.category}</span></td>
-                        <td class="py-3 px-4 text-right text-slate-600">${formatCurrency(item.budget)}</td>
-                        <td class="py-3 px-4 text-right font-semibold ${item.actual > 0 ? 'text-amber-600' : 'text-slate-400'}">${formatCurrency(item.actual)}</td>
-                        <td class="py-3 px-4">
-                            <div class="flex items-center gap-2">
-                                <div class="flex-grow bg-slate-100 rounded-full h-2 overflow-hidden">
-                                    <div class="${barColor} h-2 rounded-full" style="width: ${Math.min(pct, 100)}%"></div>
-                                </div>
-                                <span class="text-xs font-medium text-slate-600 w-11 text-right">${pct.toFixed(1)}%</span>
-                            </div>
-                        </td>
-                        <td class="py-3 px-4 text-center">${statusBadge}</td>
-                    </tr>
-                `;
-            }).join('');
+          // 3) อ่านชีต "รายจ่าย" (รองรับจำนวนแถวที่เพิ่มขึ้นแบบ Dynamic)
+          if (workbook.Sheets["รายจ่าย"]) {
+            const expRows = XLSX.utils.sheet_to_json(workbook.Sheets["รายจ่าย"], { header: 1 });
+            const parsedExps = [];
+            for (let i = 6; i < expRows.length; i++) {
+              const row = expRows[i];
+              if (!row || !row[0]) continue;
+              const label = String(row[0]).trim();
+              if (label === "เงินรายได้" || label.includes("รายการข้อมูล")) continue;
+              const budget = parseFloat(row[1]) || 0;
+              const actual = parseFloat(row[2]) || 0;
+              parsedExps.push({ item: label, budget, actual });
+            }
+            if (parsedExps.length > 0) appState.expenses = parsedExps;
+          }
 
-            const totalPct = totalBudget > 0 ? (totalActual / totalBudget) * 100 : 0;
-            tfoot.innerHTML = `
-                <tr>
-                    <td colspan="3" class="py-3.5 px-4 text-right">รวมรายจ่ายทั้งหมด</td>
-                    <td class="py-3.5 px-4 text-right">${formatCurrency(totalBudget)}</td>
-                    <td class="py-3.5 px-4 text-right text-amber-700">${formatCurrency(totalActual)}</td>
-                    <td class="py-3.5 px-4 text-xs text-slate-600 text-right">${totalPct.toFixed(2)}% ของงบ</td>
-                    <td></td>
-                </tr>
-            `;
+          // อัปเดต UI ทั้งหมด
+          document.getElementById("reportPeriodBadge").textContent = appState.meta.period;
+          document.getElementById("reportSubtitle").textContent = `${appState.meta.org} • ${appState.meta.fiscalYear}`;
+          document.getElementById("noteContent").textContent = appState.meta.note;
+          document.getElementById("fileStatusText").textContent = `แหล่งข้อมูล: ${file.name} (อัปเดตล่าสุดเมื่อสักครู่)`;
+
+          enrichExpenses();
+          populateFilterDropdowns();
+          resetFilters();
+        } catch (err) {
+          alert("เกิดข้อผิดพลาดในการอ่านไฟล์ Excel กรุณาตรวจสอบว่ามีชีต 'รายรับ' และ 'รายจ่าย' อยู่ในไฟล์");
+          console.error(err);
         }
+      };
+      reader.readAsArrayBuffer(file);
+    });
 
-        // =========================================================================
-        // 8. DYNAMIC EXCEL UPLOAD (SheetJS)
-        // =========================================================================
-        function parseNumber(val) {
-            if (typeof val === 'number') return val;
-            if (!val) return 0;
-            const cleaned = String(val).replace(/,/g, '').trim();
-            const num = parseFloat(cleaned);
-            return isNaN(num) ? 0 : num;
-        }
-
-        function handleExcelUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
-
-                    const newIncome = [];
-                    const newExpense = [];
-
-                    // Helper to parse sheet rows safely
-                    function parseSheet(sheetName, isIncome) {
-                        const sheet = workbook.Sheets[sheetName];
-                        if (!sheet) return;
-                        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-                        
-                        let headerRowIdx = -1;
-                        let nameCol = 0, budgetCol = 1, actualCol = 2;
-
-                        // Find header row containing keywords
-                        for (let r = 0; r < Math.min(rows.length, 15); r++) {
-                            const rowText = rows[r].join(' ');
-                            if (rowText.includes('รายการ') && (rowText.includes('งบประมาณ') || rowText.includes('ประมาณการ'))) {
-                                headerRowIdx = r;
-                                rows[r].forEach((cell, cIdx) => {
-                                    const s = String(cell).trim();
-                                    if (s.includes('รายการ')) nameCol = cIdx;
-                                    else if (s.includes('งบประมาณ') || s.includes('ประมาณการ')) budgetCol = cIdx;
-                                    else if (s.includes('จริง') || s.includes('เบิกจ่าย') || s.includes('รับจริง')) actualCol = cIdx;
-                                });
-                                break;
-                            }
-                        }
-
-                        const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 1;
-                        for (let r = startRow; r < rows.length; r++) {
-                            const row = rows[r];
-                            const name = String(row[nameCol] || '').trim();
-                            if (!name || name === 'เงินรายได้' || name.startsWith('รวม') || name.startsWith('หมายเหตุ')) continue;
-
-                            const budget = parseNumber(row[budgetCol]);
-                            const actual = parseNumber(row[actualCol]);
-                            if (budget === 0 && actual === 0 && name.length < 3) continue;
-
-                            if (isIncome) {
-                                newIncome.push({ name, budget, actual });
-                            } else {
-                                newExpense.push({ category: categorizeExpense(name), name, budget, actual });
-                            }
-                        }
-                    }
-
-                    // Look for sheets named 'รายรับ' / 'รายจ่าย'
-                    if (workbook.SheetNames.includes('รายรับ')) parseSheet('รายรับ', true);
-                    if (workbook.SheetNames.includes('รายจ่าย')) parseSheet('รายจ่าย', false);
-
-                    if (newIncome.length === 0 && newExpense.length === 0) {
-                        showToast('ไม่พบชีต "รายรับ" หรือ "รายจ่าย" ที่มีรูปแบบข้อมูลที่รองรับ', 'error');
-                        return;
-                    }
-
-                    if (newIncome.length > 0) incomeData = newIncome;
-                    if (newExpense.length > 0) expenseData = newExpense;
-
-                    document.getElementById('data-period-label').textContent = `อัปเดตจากไฟล์: ${file.name} (รายรับ ${incomeData.length} รายการ | รายจ่าย ${expenseData.length} รายการ)`;
-                    populateFilterDropdowns();
-                    applyFilters();
-                    showToast(`อัปเดตข้อมูลจากไฟล์ "${file.name}" สำเร็จ!`, 'success');
-                } catch (err) {
-                    console.error(err);
-                    showToast('เกิดข้อผิดพลาดในการอ่านไฟล์ Excel กรุณาตรวจสอบไฟล์อีกครั้ง', 'error');
-                }
-            };
-            reader.readAsArrayBuffer(file);
-            // Reset input so same file can be re-uploaded if modified
-            event.target.value = '';
-        }
-
-        // Initialize Dashboard on Load
-        window.onload = function() {
-            incomeData = JSON.parse(JSON.stringify(DEFAULT_INCOME_DATA));
-            expenseData = JSON.parse(JSON.stringify(DEFAULT_EXPENSE_DATA));
-            populateFilterDropdowns();
-            applyFilters();
-        };
-    </script>
+    // Boot Application
+    window.addEventListener("DOMContentLoaded", () => {
+      enrichExpenses();
+      initCharts();
+      populateFilterDropdowns();
+      applyFilters();
+    });
+  </script>
 </body>
 </html>
